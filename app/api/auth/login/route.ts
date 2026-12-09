@@ -1,0 +1,6 @@
+import { NextResponse } from 'next/server';
+import bcrypt from 'bcryptjs';
+import { prisma } from '@/lib/prisma';
+import { loginSchema } from '@/lib/validation';
+import { createSession } from '@/lib/auth';
+export async function POST(request:Request){try{const type=request.headers.get('content-type')||'';const raw=type.includes('application/json')?await request.json():Object.fromEntries(await (await request.formData()).entries());const parsed=loginSchema.safeParse(raw);if(!parsed.success)return NextResponse.json({error:'Enter a valid email and password.'},{status:400});const user=await prisma.user.findUnique({where:{email:parsed.data.email}});if(!user||user.status!=='ACTIVE'||!(await bcrypt.compare(parsed.data.password,user.passwordHash)))return NextResponse.json({error:'Email or password is incorrect.'},{status:401});await createSession({id:user.id,name:user.name,email:user.email,role:user.role});return type.includes('application/json')?NextResponse.json({ok:true}):NextResponse.redirect(new URL('/dashboard',process.env.APP_URL||request.url),303);}catch(e){console.error('login_error',e instanceof Error?e.message:'unknown');return NextResponse.json({error:'Login is temporarily unavailable.'},{status:500});}}

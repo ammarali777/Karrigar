@@ -1,0 +1,21 @@
+# Release checklist — not yet signed off
+
+- [ ] Confirm brand/name/domain/trademark clearance.
+- [ ] Legal review of Pakistan privacy, consumer, worker, tax and payment obligations.
+- [ ] Provider identity and qualification review procedures operational.
+- [ ] Provider profile and verification UI complete; decisions audited.
+- [ ] All job/offer/booking state transitions implemented and tested.
+- [ ] Counteroffer revisions tested for concurrency and correct revision numbers.
+- [ ] Messaging UI, abuse reporting and attachment policies complete.
+- [ ] Admin role provisioning and least-privilege permissions reviewed.
+- [ ] Rate limiting and abuse protection enabled.
+- [ ] CSRF/origin and session security review complete.
+- [ ] Secure object storage and signed URL policies tested if uploads are enabled.
+- [ ] Email/SMS delivery integrations configured and failure/retry behavior tested.
+- [ ] Unit, integration and end-to-end test suites passing.
+- [ ] Accessibility and Urdu/RTL testing completed on real devices.
+- [ ] Load testing and query/index review complete.
+- [ ] Monitoring, alerting, backup and restore rehearsal complete.
+- [ ] Incident response, support, dispute and worker-safety procedures staffed.
+- [ ] Staging acceptance complete; production secrets configured outside source control.
+- [ ] Rollback and recovery plan approved.
