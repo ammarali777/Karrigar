@@ -1,14 +1,111 @@
 'use client';
+
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useState } from 'react';
-import { ArrowLeft, CheckCircle2, Clock3, MapPin, Send, ShieldCheck, Users } from 'lucide-react';
-import { demoJobs, demoProviders } from '@/lib/demo-data';
+import { useEffect, useState } from 'react';
+import { ArrowLeft, Clock3, MapPin, ShieldCheck } from 'lucide-react';
+import { OfferForm } from '@/components/offer-form';
+
+type JobDetails = {
+  id: string;
+  title: string;
+  category: string;
+  description: string;
+  city: string;
+  area: string;
+  urgency: string;
+  status: string;
+  jobType: string;
+  workerCount: number;
+  applicants: number;
+  posted: string;
+  expiresAt: string;
+  budgetMinPaisa: number | null;
+  budgetMaxPaisa: number | null;
+  canAcceptOffers: boolean;
+};
+
+function formatBudget(min: number | null, max: number | null) {
+  if (min === null && max === null) return 'Request a quote';
+  const format = (amount: number | null) => amount === null ? '—' : new Intl.NumberFormat('en-PK').format(Math.floor(amount / 100));
+  return `PKR ${format(min)}–${format(max)}`;
+}
 
 export default function JobDetailsPage() {
   const { id } = useParams<{ id: string }>();
-  const job = demoJobs.find(item => item.id === id) ?? demoJobs[0];
-  const [sent, setSent] = useState(false);
-  const [offer, setOffer] = useState('');
-  return <main className="container" style={{maxWidth:1000,padding:'42px 0 72px'}}><Link href="/jobs" className="back-link"><ArrowLeft size={16}/> Back to all jobs</Link><div className="details-grid"><article><div className="eyebrow">{job.category} · {job.posted}</div><h1 style={{fontSize:'clamp(34px,5vw,52px)',letterSpacing:'-2px',color:'var(--navy)',margin:'12px 0'}}>{job.title}</h1><div className="detail-location"><MapPin size={17}/>{job.area}, {job.city}<span>·</span><Clock3 size={17}/>{job.urgency}</div><div className="panel" style={{marginTop:28}}><h2 style={{color:'var(--navy)',marginTop:0}}>What the customer needs</h2><p className="detail-copy">{job.description}</p><div className="detail-facts"><span><strong>Budget</strong>{job.budget}</span><span><strong>Offers</strong>{job.applicants} providers applied</span><span><strong>Workers</strong>1 professional</span></div></div><div className="panel" style={{marginTop:16}}><h2 style={{color:'var(--navy)',marginTop:0}}>About the customer</h2><div style={{display:'flex',alignItems:'center',gap:13}}><div className="avatar">{job.customer.split(' ').map(part => part[0]).join('').slice(0,2)}</div><div><strong>{job.customer}</strong><div className="muted" style={{fontSize:13,marginTop:3}}>{job.verified ? 'Verified customer' : 'New to KAARIGAR'} · Member since 2024</div></div></div></div></article><aside><div className="apply-card"><div className="eyebrow">Ready to help?</div><h2>Send your offer</h2><p className="muted">Introduce yourself, confirm your price, and explain what is included.</p>{sent ? <div role="status" className="success-box"><CheckCircle2 size={24}/><strong>Offer sent successfully</strong><span>The customer can now review your offer. Track it in your workspace.</span><Link href="/dashboard" className="btn btn-primary">Open workspace</Link></div> : <form onSubmit={e => {e.preventDefault();setSent(true)}}><label className="label" htmlFor="offer">Your message *</label><textarea className="field" id="offer" value={offer} onChange={e => setOffer(e.target.value)} minLength={20} rows={5} placeholder="Tell the customer about your experience, availability and what your quote includes..." required/><label className="label" htmlFor="price" style={{marginTop:15}}>Your quote (PKR) *</label><input className="field" id="price" type="number" min="1" placeholder="e.g. 3000" required/><button className="btn btn-teal" style={{width:'100%',marginTop:18}} type="submit"><Send size={17}/> Send offer</button></form>}<div className="apply-trust"><ShieldCheck size={16}/> Never pay to apply. Keep payment and scope clear.</div></div><div className="panel" style={{marginTop:16}}><strong style={{color:'var(--navy)'}}>Popular providers for this service</strong>{demoProviders.filter(provider => provider.trade === job.category || job.category === 'Plumbing').slice(0,2).map(provider => <div className="mini-provider" key={provider.id}><div className="avatar small" style={{background:provider.color}}>{provider.initials}</div><div><strong>{provider.name}</strong><div className="muted" style={{fontSize:12}}>★ {provider.rating} · {provider.reviews} reviews</div></div></div>)}</div></aside></div><style>{`.back-link{display:inline-flex;align-items:center;gap:7px;color:var(--teal);font-weight:700;font-size:14px}.details-grid{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:28px;margin-top:28px}.detail-location{display:flex;align-items:center;gap:8px;color:var(--slate);font-size:14px}.detail-copy{color:var(--slate);line-height:1.8}.detail-facts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;border-top:1px solid var(--line);margin-top:24px;padding-top:20px}.detail-facts span{display:grid;gap:5px;color:var(--slate);font-size:13px}.detail-facts strong{color:var(--navy);font-size:12px;text-transform:uppercase;letter-spacing:.08em}.apply-card{padding:24px;border:1px solid #b9e8e1;border-radius:18px;background:linear-gradient(145deg,#fff,#f1fbf9);box-shadow:0 16px 38px rgba(15,157,138,.1)}.apply-card h2{color:var(--navy);margin:8px 0}.success-box{display:grid;gap:9px;padding:16px;border-radius:12px;background:#e7f7f4;color:#08786c}.success-box span{font-size:13px;line-height:1.5}.apply-trust{display:flex;gap:7px;align-items:center;border-top:1px solid #cdeae5;margin-top:20px;padding-top:16px;color:#08786c;font-size:12px}.avatar{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--navy);color:#fff;font-weight:800}.avatar.small{width:34px;height:34px;border-radius:10px;font-size:11px}.mini-provider{display:flex;align-items:center;gap:10px;margin-top:16px}@media(max-width:760px){.details-grid{grid-template-columns:1fr}.detail-facts{grid-template-columns:1fr 1fr}}`}</style></main>;
+  const [job, setJob] = useState<JobDetails | null>(null);
+  const [jobLoading, setJobLoading] = useState(true);
+  const [jobError, setJobError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    setJob(null);
+    setJobError('');
+    setJobLoading(true);
+    fetch(`/api/jobs/${id}`, { cache: 'no-store' })
+      .then(async response => {
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Unable to load this job.');
+        if (active) setJob(result.job);
+      })
+      .catch(cause => {
+        if (active) setJobError(cause instanceof Error ? cause.message : 'Unable to load this job.');
+      })
+      .finally(() => {
+        if (active) setJobLoading(false);
+      });
+    return () => { active = false; };
+  }, [id]);
+
+  if (jobLoading) return <main className="container" style={{ maxWidth: 1000, padding: '42px 0 72px' }}><p role="status">Loading job…</p></main>;
+  if (!job) return <main className="container" style={{ maxWidth: 1000, padding: '42px 0 72px' }}><Link href="/jobs" className="back-link"><ArrowLeft size={16} /> Back to all jobs</Link><p role="alert" style={{ marginTop: 24 }}>{jobError || 'Job not found.'}</p></main>;
+
+  return (
+    <main className="container job-details-page" style={{ maxWidth: 1000, padding: '42px 0 72px' }}>
+      <Link href="/jobs" className="back-link"><ArrowLeft size={16} /> Back to all jobs</Link>
+      <div className="details-grid">
+        <article>
+          <div className="eyebrow">{job.category} · {new Date(job.posted).toLocaleDateString()}</div>
+          <h1 className="job-title">{job.title}</h1>
+          <div className="detail-location"><MapPin size={17} />{job.area}, {job.city}<span>·</span><Clock3 size={17} />{job.urgency}</div>
+          <div className="panel" style={{ marginTop: 28 }}>
+            <h2 className="section-title">What the customer needs</h2>
+            <p className="detail-copy">{job.description}</p>
+            <div className="detail-facts">
+              <span><strong>Budget</strong>{formatBudget(job.budgetMinPaisa, job.budgetMaxPaisa)}</span>
+              <span><strong>Offers</strong>{job.applicants} providers applied</span>
+              <span><strong>Workers</strong>{job.workerCount} {job.workerCount === 1 ? 'professional' : 'workers'}</span>
+              <span><strong>Status</strong>{job.status.replaceAll('_', ' ').toLowerCase()}</span>
+            </div>
+          </div>
+        </article>
+        <aside>
+          <div className="apply-card">
+            <div className="eyebrow">{job.canAcceptOffers ? 'Ready to help?' : 'Job status'}</div>
+            <h2>{job.canAcceptOffers ? 'Send your offer' : 'No longer accepting offers'}</h2>
+            {job.canAcceptOffers
+              ? <><p className="muted">Break down your quote and clearly state what the work includes. Each later response will be saved as a new revision.</p><OfferForm jobId={id} /></>
+              : <p className="muted">This request remains available to its customer and participating providers.</p>}
+            <div className="apply-trust"><ShieldCheck size={16} /> Never pay to apply. Keep payment and scope clear.</div>
+          </div>
+        </aside>
+      </div>
+      <style>{`
+        .back-link{display:inline-flex;align-items:center;gap:7px;color:var(--teal);font-weight:700;font-size:14px}
+        .details-grid{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:28px;margin-top:28px}
+        .job-title{font-size:clamp(34px,5vw,52px);letter-spacing:-2px;color:var(--navy);margin:12px 0}
+        .section-title{color:var(--navy);margin-top:0}
+        .detail-location{display:flex;align-items:center;gap:8px;color:var(--slate);font-size:14px}
+        .detail-copy{color:var(--slate);line-height:1.8}
+        .detail-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;border-top:1px solid var(--line);margin-top:24px;padding-top:20px}
+        .detail-facts span{display:grid;gap:5px;color:var(--slate);font-size:13px;overflow-wrap:anywhere}
+        .detail-facts strong{color:var(--navy);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+        .apply-card{padding:24px;border:1px solid #b9e8e1;border-radius:18px;background:linear-gradient(145deg,#fff,#f1fbf9);box-shadow:0 16px 38px rgba(15,157,138,.1)}
+        .apply-card h2{color:var(--navy);margin:8px 0}
+        .apply-trust{display:flex;gap:7px;align-items:center;border-top:1px solid #cdeae5;margin-top:20px;padding-top:16px;color:#08786c;font-size:12px}
+        @media(max-width:760px){.details-grid{grid-template-columns:1fr}}
+        @media(max-width:390px){.job-details-page{padding-inline:16px!important}.detail-facts{grid-template-columns:1fr}}
+      `}</style>
+    </main>
+  );
 }

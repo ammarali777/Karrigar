@@ -8,7 +8,15 @@ export const launchCategories = [
   { slug: 'general-labor', name: 'General labor & helpers', description: 'Construction helpers, loading and daily-wage work', icon: 'Users', priority: 2 },
   { slug: 'painting', name: 'Painting', description: 'Interior, exterior and repainting', icon: 'Paintbrush', priority: 2 },
   { slug: 'tile-marble', name: 'Tile & marble', description: 'Flooring, bathrooms and tile repairs', icon: 'PanelsTopLeft', priority: 2 },
-  { slug: 'welding', name: 'Welding & fabrication', description: 'Metal gates, grills and fabrication', icon: 'Cog', priority: 3 },
-  { slug: 'moving', name: 'Movers & shifting helpers', description: 'Packing, lifting and local shifting', icon: 'Truck', priority: 3 },
+  { slug: 'construction', name: 'Construction', description: 'Construction, renovation and building work', icon: 'BrickWall', priority: 2 },
+  { slug: 'ac-repair', name: 'AC repair', description: 'Air conditioning installation, repair and maintenance', icon: 'Snowflake', priority: 2 },
+  { slug: 'appliance-repair', name: 'Appliance repair', description: 'Refrigerators, washing machines and home appliances', icon: 'Wrench', priority: 2 },
+  { slug: 'welding', name: 'Welding & fabrication', description: 'Metal gates, grills and fabrication', icon: 'Cog', priority: 2 },
+  { slug: 'roofing', name: 'Roofing', description: 'Roof repair, waterproofing and installation', icon: 'Home', priority: 2 },
+  { slug: 'gardening', name: 'Gardening', description: 'Garden care, landscaping and planting', icon: 'Leaf', priority: 2 },
+  { slug: 'pest-control', name: 'Pest control', description: 'Inspection and treatment for common pests', icon: 'Bug', priority: 2 },
+  { slug: 'moving', name: 'Movers & shifting helpers', description: 'Packing, lifting and local shifting', icon: 'Truck', priority: 2 },
+  { slug: 'it-services', name: 'IT services', description: 'Computer setup, software and technical support', icon: 'Monitor', priority: 2 },
+  { slug: 'other-services', name: 'Other', description: 'Other skilled services and professional work', icon: 'Wrench', priority: 2 },
   { slug: 'solar', name: 'Solar technicians', description: 'Solar installation and maintenance', icon: 'Sun', priority: 3 }
 ] as const;

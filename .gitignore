@@ -4,5 +4,6 @@ out
 .env
 .env.local
 coverage
+.private_uploads/
 *.log
 .DS_Store

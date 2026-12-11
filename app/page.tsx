@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { ArrowUpRight, ChevronRight, Clock3, Handshake, MapPin, Search, ShieldCheck, Sparkles, Users, Wrench } from 'lucide-react';
+import Image from 'next/image';
+import { ArrowUpRight, ChevronRight, Handshake, MapPin, Search, ShieldCheck, Sparkles, Users, Wrench } from 'lucide-react';
 import { launchCategories } from '@/lib/categories';
 
 const categoryIcons = [Wrench, Sparkles, ShieldCheck, Handshake, Users, MapPin];
@@ -7,23 +8,12 @@ const categoryIcons = [Wrench, Sparkles, ShieldCheck, Handshake, Users, MapPin];
 export default function Home() {
   return <main className="home">
     <section className="hero">
-      <div className="hero-glow hero-glow-one" />
-      <div className="hero-glow hero-glow-two" />
+      <Image className="hero-background" src="/kaarigar-landing.png" alt="" fill priority sizes="100vw" />
       <div className="container hero-inner">
         <div className="hero-copy">
           <h1>Good work is<br /><em>worth finding.</em></h1>
           <p>Find a skilled person for the job in front of you. Or find the next job that needs your hands.</p>
           <div className="hero-actions"><Link href="/jobs/new" className="btn btn-cream">I need a professional <ArrowUpRight size={17} /></Link><Link href="/jobs" className="text-link light-link">I&apos;m looking for work <ChevronRight size={16} /></Link></div>
-        </div>
-        <div className="hero-art" aria-label="KAARIGAR marketplace preview">
-          <div className="hero-orbit" />
-          <div className="request-card">
-            <div className="request-top"><span className="status-pill">New request</span><span className="request-time">Just now</span></div>
-            <h2>Kitchen sink repair</h2><p className="muted">Plumbing · F-10, Islamabad</p>
-            <div className="request-details"><span><Clock3 size={15} /> Flexible timing</span><span><Users size={15} /> 1 professional</span></div>
-            <div className="request-divider" />
-            <div className="request-footer"><div><small>Estimated budget</small><strong>PKR 2,000–4,000</strong></div><div className="offer-count">4<br /><small>offers</small></div></div>
-          </div>
         </div>
       </div>
     </section>

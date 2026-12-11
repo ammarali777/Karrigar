@@ -5,10 +5,10 @@ Kaarigar is structured as a modular monolith using Next.js App Router and Postgr
 ## Modules
 
 - Identity: account registration, password hashing, signed HTTP-only session cookie.
-- Marketplace: categories, jobs, provider skills, offers, offer revisions and booking acceptance.
-- Trust: provider verification status, reviews, support cases and audit events (partially implemented).
-- Communication: conversations, messages and notifications (schema present; UI/provider integrations pending).
-- Operations: service categories, support cases, audit logs (schema present; admin interface pending).
+- Marketplace: categories, filtered job discovery, verified provider discovery, provider skills, offers, offer revisions and booking lifecycle.
+- Trust: provider verification status, completed-booking reviews, support cases and audit events.
+- Communication: participant-authorized job conversations, messages, read state and user-scoped notifications.
+- Operations: service categories, support cases, dispute workflows, platform configuration and audit logs, protected by server-side Super Admin authorization.
 
 ## Important invariants
 
@@ -19,6 +19,12 @@ Kaarigar is structured as a modular monolith using Next.js App Router and Postgr
 5. Prices are integer paisa.
 6. Public job feed does not return private address fields.
 7. Provider offer submission requires an active provider profile, verified status and matching skill.
+8. Offer history is append-only; counteroffers use the expected current revision, alternate between job participants, and are written with a conditional revision update.
+9. Offer acceptance must match the exact current revision, so a concurrent counteroffer cannot be accepted using stale terms.
+10. Booking transitions require the correct participant and prior state, and update the booking and job in one transaction.
+11. Only the customer of a completed booking can review its provider; provider rating aggregates are derived from completed-job reviews.
+12. Public provider profiles are limited to active, available, verified accounts; contact details and private assets are not exposed by discovery APIs.
+13. Conversation reads and writes are authorized against the customer/provider participants stored on the conversation.
 
 ## Deployment boundaries
 

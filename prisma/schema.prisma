@@ -11,6 +11,7 @@ enum UserRole {
   PROVIDER
   ADMIN
   SUPPORT
+  SUPER_ADMIN
 }
 enum AccountStatus {
   ACTIVE
@@ -22,6 +23,26 @@ enum VerificationStatus {
   PENDING
   VERIFIED
   REJECTED
+}
+enum ProviderAccountType {
+  INDIVIDUAL
+  CONTRACTOR
+  BUSINESS
+}
+enum ProviderWorkSchedule {
+  FULL_TIME
+  PART_TIME
+}
+enum ProviderPricingModel {
+  FIXED
+  HOURLY
+  PER_PROJECT
+  NEGOTIABLE
+}
+enum PrivateAssetPurpose {
+  PROFILE_PICTURE
+  PORTFOLIO_IMAGE
+  QUALIFICATION_DOCUMENT
 }
 enum JobStatus {
   DRAFT
@@ -67,9 +88,13 @@ model User {
   passwordHash String
   role UserRole @default(CUSTOMER)
   status AccountStatus @default(ACTIVE)
+  firstName String?
+  lastName String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   providerProfile ProviderProfile?
+  customerProfile CustomerProfile?
+  privateAssets PrivateAsset[]
   customerJobs JobRequest[] @relation("CustomerJobs")
   offers Offer[]
   messages Message[]
@@ -79,14 +104,58 @@ model User {
   reviewsReceived Review[] @relation("ReviewTarget")
   notifications Notification[]
   auditLogs AuditLog[]
+  roleAssignments UserRoleAssignment[] @relation("UserRoleAssignments")
+  roleGrants UserRoleAssignment[] @relation("RoleAssignmentActor")
+  platformConfigurationUpdates PlatformConfiguration[] @relation("PlatformConfigurationUpdater")
 }
 
+model UserRoleAssignment {
+  id String @id @default(cuid())
+  userId String
+  role UserRole
+  assignedById String?
+  assignedAt DateTime @default(now())
+  user User @relation("UserRoleAssignments", fields: [userId], references: [id], onDelete: Cascade)
+  assignedBy User? @relation("RoleAssignmentActor", fields: [assignedById], references: [id], onDelete: SetNull)
+  @@unique([userId, role])
+  @@index([role, assignedAt])
+}
+model CustomerProfile {
+  id String @id @default(cuid())
+  userId String @unique
+  city String
+  area String
+  completeAddress String?
+  preferredLanguage String @default("en")
+  notificationPreferences Json @default("{}")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
 model ProviderProfile {
   id String @id @default(cuid())
   userId String @unique
+  professionalTitle String?
+  accountType ProviderAccountType?
   bio String? @db.VarChar(1200)
   yearsExperience Int @default(0)
+  province String?
+  city String?
+  area String?
+  maxTravelDistanceKm Int?
+  remoteServiceAvailable Boolean @default(false)
+  workingDays String[] @default([])
+  workingHours String?
+  workSchedule ProviderWorkSchedule?
+  emergencyAvailable Boolean @default(false)
+  pricingModel ProviderPricingModel?
+  fixedPricePaisa Int?
+  hourlyRatePaisa Int?
+  projectRatePaisa Int?
+  portfolioDescription String? @db.VarChar(4000)
+  profileCompletion Int @default(0)
   verificationStatus VerificationStatus @default(NOT_SUBMITTED)
+  verificationReason String? @db.VarChar(1000)
   serviceAreas String[] @default([])
   available Boolean @default(true)
   averageRating Float @default(0)
@@ -95,6 +164,17 @@ model ProviderProfile {
   updatedAt DateTime @updatedAt
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   skills ProviderSkill[]
+}
+model PrivateAsset {
+  id String @id @default(cuid())
+  userId String
+  purpose PrivateAssetPurpose
+  storageKey String @unique
+  contentType String
+  sizeBytes Int
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, purpose, createdAt])
 }
 
 model Category {
@@ -285,6 +365,7 @@ model Notification {
   userId String
   title String
   body String
+  href String?
   readAt DateTime?
   createdAt DateTime @default(now())
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -300,6 +381,14 @@ model AuditLog {
   createdAt DateTime @default(now())
   actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
   @@index([entityType, entityId, createdAt])
+}
+model PlatformConfiguration {
+  key String @id
+  value Json
+  updatedById String?
+  updatedAt DateTime @updatedAt
+  updatedBy User? @relation("PlatformConfigurationUpdater", fields: [updatedById], references: [id], onDelete: SetNull)
+  @@index([updatedById, updatedAt])
 }
 model SupportCase {
   id String @id @default(cuid())
