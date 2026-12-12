@@ -26,6 +26,10 @@ export async function GET() {
         customer: { select: { name: true } },
         provider: { select: { name: true } },
         reviews: { where: { authorId: user.id }, select: { id: true }, take: 1 },
+        events: {
+          select: { eventType: true, fromStatus: true, toStatus: true, createdAt: true },
+          orderBy: { createdAt: 'asc' },
+        },
       },
       orderBy: { updatedAt: 'desc' },
       take: 20,
@@ -47,6 +51,12 @@ export async function GET() {
         createdAt: booking.createdAt.toISOString(),
         otherParty: user.role === 'CUSTOMER' ? booking.provider.name : booking.customer.name,
         reviewedByMe: booking.reviews.length > 0,
+        events: booking.events.map(event => ({
+          eventType: event.eventType,
+          fromStatus: event.fromStatus,
+          toStatus: event.toStatus,
+          createdAt: event.createdAt.toISOString(),
+        })),
       })),
     });
   } catch (error) {

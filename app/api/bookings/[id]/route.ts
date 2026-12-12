@@ -2,11 +2,12 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { bookingTransitions, getBookingTransitionConflict } from '@/lib/bookings';
+import { bookingTransitions, getBookingTransitionConflict, getDisputeTransitionConflict } from '@/lib/bookings';
 
-const transitionSchema = z.object({
-  action: z.enum(['START_WORK', 'REQUEST_COMPLETION', 'CONFIRM_COMPLETION', 'CANCEL']),
-});
+const transitionSchema = z.discriminatedUnion('action', [
+  z.object({ action: z.enum(['START_WORK', 'REQUEST_COMPLETION', 'CONFIRM_COMPLETION', 'CANCEL']) }),
+  z.object({ action: z.literal('OPEN_DISPUTE'), reason: z.string().trim().min(10).max(1000) }),
+]);
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await getSession();
@@ -15,7 +16,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const parsed = transitionSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Choose a valid booking action.' }, { status: 400 });
   const { action } = parsed.data;
-  const transition = bookingTransitions[action];
+  const transition = action === 'OPEN_DISPUTE' ? null : bookingTransitions[action];
 
   try {
     const { id } = await params;
@@ -26,6 +27,49 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       });
       if (!booking) throw new Error('BOOKING_NOT_FOUND');
       const isCustomer = booking.customerId === user.id;
+      if (action === 'OPEN_DISPUTE') {
+        const conflict = getDisputeTransitionConflict(user.id, booking, {
+          bookingStatus: booking.status,
+          jobStatus: booking.job.status,
+        });
+        if (conflict) throw new Error(conflict);
+        const updatedBooking = await tx.booking.updateMany({
+          where: { id, status: booking.status },
+          data: { status: 'DISPUTED' },
+        });
+        if (updatedBooking.count !== 1) throw new Error('BOOKING_STATE_CONFLICT');
+        const updatedJob = await tx.jobRequest.updateMany({
+          where: { id: booking.jobId, status: booking.job.status },
+          data: { status: 'DISPUTED' },
+        });
+        if (updatedJob.count !== 1) throw new Error('BOOKING_STATE_CONFLICT');
+        const recipientId = isCustomer ? booking.providerId : booking.customerId;
+        await tx.jobEvent.create({
+          data: {
+            jobId: booking.jobId,
+            bookingId: booking.id,
+            actorId: user.id,
+            eventType: 'BOOKING_DISPUTE_OPENED',
+            fromStatus: booking.job.status,
+            toStatus: 'DISPUTED',
+            metadata: { reason: parsed.data.reason },
+          },
+        });
+        await tx.auditLog.create({
+          data: { actorId: user.id, action: 'BOOKING_DISPUTE_OPENED', entityType: 'Booking', entityId: booking.id },
+        });
+        await tx.notification.create({
+          data: {
+            userId: recipientId,
+            title: 'A booking dispute was opened',
+            body: `A participant opened a dispute for “${booking.job.title}”.`,
+            href: '/support/new',
+          },
+        });
+        return { status: 'DISPUTED' };
+      }
+
+      if (!transition) throw new Error('INVALID_BOOKING_ACTION');
       const conflict = getBookingTransitionConflict(action, user.id, booking, {
         bookingStatus: booking.status,
         jobStatus: booking.job.status,

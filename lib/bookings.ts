@@ -30,3 +30,18 @@ export function getBookingTransitionConflict(
   if (state.bookingStatus !== transition.fromBooking || state.jobStatus !== transition.fromJob) return 'BOOKING_STATE_CONFLICT';
   return null;
 }
+
+export function getDisputeTransitionConflict(
+  userId: string,
+  participants: { customerId: string; providerId: string },
+  state: { bookingStatus: string; jobStatus: string },
+) {
+  if (participants.customerId !== userId && participants.providerId !== userId) return 'FORBIDDEN';
+  const expectedJobStatus: Record<string, string> = {
+    CONFIRMED: 'BOOKED',
+    IN_PROGRESS: 'IN_PROGRESS',
+    COMPLETION_PENDING: 'COMPLETION_PENDING',
+  };
+  if (expectedJobStatus[state.bookingStatus] !== state.jobStatus) return 'BOOKING_STATE_CONFLICT';
+  return null;
+}

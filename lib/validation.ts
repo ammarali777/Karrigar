@@ -142,7 +142,61 @@ export const providerRegistrationDraftSchema = z.object({
   projectRatePkr: z.string().optional(),
   portfolioDescription: z.string().max(4000).optional(),
 });
-export const jobSchema = z.object({ categorySlug: z.string().min(1), subcategoryId: z.string().optional().or(z.literal('')), title: z.string().trim().min(5).max(120), description: z.string().trim().min(15).max(3000), city: z.enum(['Islamabad', 'Rawalpindi']), area: z.string().trim().min(2).max(100), urgency: z.enum(['FLEXIBLE', 'SCHEDULED', 'URGENT']), jobType: z.enum(['SINGLE_PROVIDER', 'MULTI_WORKER']), workerCount: z.coerce.number().int().min(1).max(100), budgetMinPkr: z.preprocess(v => v === '' || v === null ? undefined : v, z.coerce.number().int().min(0).max(21_474_836).optional()), budgetMaxPkr: z.preprocess(v => v === '' || v === null ? undefined : v, z.coerce.number().int().min(0).max(21_474_836).optional()), materialsResponsibility: z.enum(['CUSTOMER', 'PROVIDER', 'TO_AGREE']), toolsResponsibility: z.enum(['CUSTOMER', 'PROVIDER', 'TO_AGREE']) }).refine(v => v.budgetMinPkr === undefined || v.budgetMaxPkr === undefined || v.budgetMaxPkr >= v.budgetMinPkr, { message: 'Maximum budget must be at least the minimum budget.', path: ['budgetMaxPkr'] });
+export const jobSchema = z.object({
+  categorySlug: z.string().min(1),
+  subcategoryId: z.string().optional().or(z.literal('')),
+  title: z.string().trim().min(5).max(120),
+  description: z.string().trim().min(15).max(3000),
+  requiredSkills: z.array(z.string().trim().min(2).max(40)).max(15).default([]),
+  additionalRequirements: z.string().trim().max(1500).optional().or(z.literal('')),
+  preferredCompletionDate: z.preprocess(value => value === '' || value === null ? undefined : value, z.coerce.date().optional()),
+  city: z.enum(['Islamabad', 'Rawalpindi']),
+  area: z.string().trim().min(2).max(100),
+  urgency: z.enum(['FLEXIBLE', 'SCHEDULED', 'URGENT']),
+  jobType: z.enum(['SINGLE_PROVIDER', 'MULTI_WORKER']),
+  workerCount: z.coerce.number().int().min(1).max(100),
+  budgetMinPkr: z.preprocess(value => value === '' || value === null ? undefined : value, z.coerce.number().int().min(0).max(21_474_836).optional()),
+  budgetMaxPkr: z.preprocess(value => value === '' || value === null ? undefined : value, z.coerce.number().int().min(0).max(21_474_836).optional()),
+  materialsResponsibility: z.enum(['CUSTOMER', 'PROVIDER', 'TO_AGREE']),
+  toolsResponsibility: z.enum(['CUSTOMER', 'PROVIDER', 'TO_AGREE']),
+}).refine(value =>
+  value.budgetMinPkr === undefined
+  || value.budgetMaxPkr === undefined
+  || value.budgetMaxPkr >= value.budgetMinPkr,
+{ message: 'Maximum budget must be at least the minimum budget.', path: ['budgetMaxPkr'] });
+const draftBudget = z.preprocess(
+  value => value === '' ? null : value,
+  z.coerce.number().int().min(0).max(21_474_836).nullable().optional(),
+);
+const draftWorkerCount = z.preprocess(
+  value => value === '' || value === null ? undefined : value,
+  z.coerce.number().int().min(1).max(100).optional(),
+);
+export const jobDraftSchema = z.object({
+  categorySlug: z.string().max(80).optional(),
+  subcategoryId: z.string().max(100).optional(),
+  title: z.string().max(120).optional(),
+  description: z.string().max(3000).optional(),
+  requiredSkills: z.array(z.string().trim().max(40)).max(15).optional(),
+  additionalRequirements: z.string().trim().max(1500).optional().or(z.literal('')),
+  preferredCompletionDate: z.preprocess(
+    value => value === '' || value === null ? null : value,
+    z.coerce.date().nullable().optional(),
+  ),
+  city: z.enum(['Islamabad', 'Rawalpindi']).optional(),
+  area: z.string().max(100).optional(),
+  urgency: z.enum(['FLEXIBLE', 'SCHEDULED', 'URGENT']).optional(),
+  jobType: z.enum(['SINGLE_PROVIDER', 'MULTI_WORKER']).optional(),
+  workerCount: draftWorkerCount,
+  budgetMinPkr: draftBudget,
+  budgetMaxPkr: draftBudget,
+  materialsResponsibility: z.enum(['CUSTOMER', 'PROVIDER', 'TO_AGREE']).optional(),
+  toolsResponsibility: z.enum(['CUSTOMER', 'PROVIDER', 'TO_AGREE']).optional(),
+}).refine(value =>
+  value.budgetMinPkr == null
+  || value.budgetMaxPkr == null
+  || value.budgetMaxPkr >= value.budgetMinPkr,
+{ message: 'Maximum budget must be at least the minimum budget.', path: ['budgetMaxPkr'] });
 export const offerSchema = z.object({ totalPkr: z.coerce.number().int().min(1).max(21_474_836), laborPkr: z.coerce.number().int().min(0).max(21_474_836), materialsPkr: z.coerce.number().int().min(0).max(21_474_836).default(0), transportPkr: z.coerce.number().int().min(0).max(21_474_836).default(0), scopeIncluded: z.string().trim().min(5).max(1500), scopeExcluded: z.string().trim().max(1500).optional(), durationHours: z.coerce.number().int().positive().max(8760).optional(), workerCount: z.coerce.number().int().min(1).max(100).default(1) }).refine(v => v.totalPkr === v.laborPkr + v.materialsPkr + v.transportPkr, { message: 'Total must equal labor + materials + transport.' });
 export const counterOfferSchema = offerSchema.extend({ expectedRevision: z.coerce.number().int().positive() });
 
@@ -152,6 +206,8 @@ export const jobSearchSchema = z.object({
   area: z.string().trim().max(100).optional(),
   category: z.string().trim().max(80).optional(),
   urgency: z.enum(['FLEXIBLE', 'SCHEDULED', 'URGENT']).optional(),
+  requiredSkill: z.string().trim().max(40).optional(),
+  sort: z.enum(['NEWEST', 'RELEVANT']).default('NEWEST'),
   minBudgetPkr: z.coerce.number().int().min(0).max(21_000_000).optional(),
   maxBudgetPkr: z.coerce.number().int().min(0).max(21_000_000).optional(),
   page: z.coerce.number().int().min(1).max(1000).default(1),

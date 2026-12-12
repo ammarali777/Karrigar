@@ -39,13 +39,18 @@ export default async function DashboardPage() {
       include: { skills: { include: { category: { select: { name: true } } } } },
     });
     const categoryIds = profile?.skills.map(skill => skill.categoryId) ?? [];
+    const canDiscoverJobs = profile?.available === true && profile.verificationStatus === 'VERIFIED';
     const jobFilter = {
       status: { in: ['PUBLISHED', 'RECEIVING_OFFERS'] },
       OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-      ...(categoryIds.length ? { categoryId: { in: categoryIds } } : { id: '__no_provider_skills__' }),
+      category: { active: true },
+      ...(canDiscoverJobs && categoryIds.length ? { categoryId: { in: categoryIds } } : { id: '__no_provider_skills__' }),
     } satisfies Prisma.JobRequestWhereInput;
-    const [activeOffers, matchingJobsCount, matchingJobs] = await Promise.all([
+    const [activeOffers, acceptedOffers, activeBookings, completedWork, matchingJobsCount, matchingJobs] = await Promise.all([
       prisma.offer.count({ where: { providerId: user.id, status: { in: ['ACTIVE', 'COUNTERED'] } } }),
+      prisma.offer.count({ where: { providerId: user.id, status: 'ACCEPTED' } }),
+      prisma.booking.count({ where: { providerId: user.id, status: { in: ['CONFIRMED', 'IN_PROGRESS', 'COMPLETION_PENDING'] } } }),
+      prisma.booking.count({ where: { providerId: user.id, status: 'COMPLETED' } }),
       prisma.jobRequest.count({ where: jobFilter }),
       prisma.jobRequest.findMany({
         where: jobFilter,
@@ -82,8 +87,11 @@ export default async function DashboardPage() {
         </div>
 
         <div className="stats-grid">
-          <div className="stat-card"><ClipboardList color="var(--teal)" /><span>Matching open jobs</span><strong>{matchingJobsCount}</strong></div>
-          <div className="stat-card"><BriefcaseBusiness color="var(--teal)" /><span>Active offers</span><strong>{activeOffers}</strong></div>
+          <div className="stat-card"><ClipboardList color="var(--teal)" /><span>Available opportunities</span><strong>{matchingJobsCount}</strong></div>
+          <div className="stat-card"><BriefcaseBusiness color="var(--teal)" /><span>Submitted offers</span><strong>{activeOffers}</strong></div>
+          <div className="stat-card"><BriefcaseBusiness color="var(--teal)" /><span>Accepted offers</span><strong>{acceptedOffers}</strong></div>
+          <div className="stat-card"><BriefcaseBusiness color="var(--teal)" /><span>Active bookings</span><strong>{activeBookings}</strong></div>
+          <div className="stat-card"><ShieldCheck color="var(--teal)" /><span>Completed work</span><strong>{completedWork}</strong></div>
           <div className="stat-card"><ShieldCheck color="var(--teal)" /><span>Profile completion</span><strong>{profile?.profileCompletion ?? 0}%</strong></div>
         </div>
 
@@ -106,7 +114,7 @@ export default async function DashboardPage() {
               <div className="job-offer-count">{job._count.offers} {job._count.offers === 1 ? 'offer' : 'offers'} <ArrowRight size={14} /></div>
             </Link>
           ))}</div>
-        ) : <div className="panel muted">There are no open jobs matching your selected categories right now.</div>}
+        ) : <div className="panel muted">{canDiscoverJobs ? 'There are no open jobs matching your selected categories right now.' : 'Complete provider verification and set your profile to available to discover jobs.'}</div>}
 
         <style>{`.dashboard-welcome{display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap}.dashboard-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.dashboard-welcome h1{font-size:clamp(32px,5vw,46px);letter-spacing:-2px;color:var(--navy);margin:9px 0}.dashboard-welcome p{margin:0}.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:32px 0}.stat-card{border:1px solid var(--line);border-radius:16px;padding:20px;background:#fff;display:grid;gap:10px}.stat-card span{font-size:13px;color:var(--slate)}.stat-card strong{font-size:30px;color:var(--navy)}.provider-profile-status{display:grid;gap:15px}.provider-profile-heading{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}.provider-profile-heading h2{color:var(--navy);margin:7px 0 0}.completion-track{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.completion-track span{display:block;height:100%;background:var(--maroon);border-radius:inherit}.dashboard-section-heading{display:flex;justify-content:space-between;align-items:end;gap:14px;margin:40px 0 16px}.dashboard-section-heading h2{color:var(--navy);margin:7px 0 0}.dashboard-section-heading>a{display:inline-flex;align-items:center;gap:5px;color:var(--teal);font-size:14px;font-weight:700}.dashboard-job-list{display:grid;gap:12px}.dashboard-job{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:20px;border:1px solid var(--line);border-radius:15px;background:#fff}.dashboard-job h3{color:var(--navy);margin:12px 0 5px;font-size:18px}.dashboard-job p{margin:0;font-size:13px}.job-offer-count{display:flex;align-items:center;gap:5px;color:var(--teal);font-size:13px;white-space:nowrap}@media(max-width:650px){.stats-grid{grid-template-columns:1fr}.dashboard-job{align-items:flex-start;flex-direction:column}.job-offer-count{white-space:normal}}`}</style>
       </main>
@@ -114,7 +122,7 @@ export default async function DashboardPage() {
     );
   }
 
-  const [customerProfile, jobs, activeRequests, offersReceived, profilePicture] = await Promise.all([
+  const [customerProfile, jobs, draftJobs, openJobs, offersReceived, activeBookings, completedJobs, closedJobs, profilePicture] = await Promise.all([
     prisma.customerProfile.findUnique({ where: { userId: user.id } }),
     prisma.jobRequest.findMany({
       where: { customerId: user.id },
@@ -129,21 +137,20 @@ export default async function DashboardPage() {
         _count: { select: { offers: true } },
       },
       orderBy: { updatedAt: 'desc' },
-      take: 3,
+      take: 10,
     }),
+    prisma.jobRequest.count({ where: { customerId: user.id, status: 'DRAFT' } }),
     prisma.jobRequest.count({
       where: {
         customerId: user.id,
-        OR: [
-          { status: { in: ['BOOKED', 'IN_PROGRESS', 'COMPLETION_PENDING'] } },
-          {
-            status: { in: ['PUBLISHED', 'RECEIVING_OFFERS'] },
-            OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-          },
-        ],
+        status: { in: ['PUBLISHED', 'RECEIVING_OFFERS'] },
+        OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
       },
     }),
     prisma.offer.count({ where: { job: { customerId: user.id } } }),
+    prisma.booking.count({ where: { customerId: user.id, status: { in: ['CONFIRMED', 'IN_PROGRESS', 'COMPLETION_PENDING'] } } }),
+    prisma.booking.count({ where: { customerId: user.id, status: 'COMPLETED' } }),
+    prisma.jobRequest.count({ where: { customerId: user.id, status: { in: ['CANCELLED', 'DISPUTED'] } } }),
     prisma.privateAsset.findFirst({ where: { userId: user.id, purpose: 'PROFILE_PICTURE' }, select: { id: true } }),
   ]);
   const customerProfileCompletion = customerProfile ? 100 : 0;
@@ -162,8 +169,12 @@ export default async function DashboardPage() {
       </div>
 
       <div className="stats-grid">
-        <div className="stat-card"><ClipboardList color="var(--teal)" /><span>Active requests</span><strong>{activeRequests}</strong></div>
-        <div className="stat-card"><BriefcaseBusiness color="var(--teal)" /><span>Offers received</span><strong>{offersReceived}</strong></div>
+        <div className="stat-card"><ClipboardList color="var(--teal)" /><span>Draft jobs</span><strong>{draftJobs}</strong></div>
+        <div className="stat-card"><ClipboardList color="var(--teal)" /><span>Open jobs</span><strong>{openJobs}</strong></div>
+        <div className="stat-card"><BriefcaseBusiness color="var(--teal)" /><span>Received offers</span><strong>{offersReceived}</strong></div>
+        <div className="stat-card"><BriefcaseBusiness color="var(--teal)" /><span>Active bookings</span><strong>{activeBookings}</strong></div>
+        <div className="stat-card"><ShieldCheck color="var(--teal)" /><span>Completed jobs</span><strong>{completedJobs}</strong></div>
+        <div className="stat-card"><ShieldCheck color="var(--teal)" /><span>Cancelled / disputed</span><strong>{closedJobs}</strong></div>
         <div className="stat-card"><ShieldCheck color="var(--teal)" /><span>Profile completion</span><strong>{customerProfileCompletion}%</strong></div>
       </div>
 
@@ -178,8 +189,8 @@ export default async function DashboardPage() {
       <div className="dashboard-section-heading"><div><div className="eyebrow">Manage your work</div><h2>Your recent requests</h2></div><Link href="/jobs/new" className="btn btn-outline">Post a request <ArrowRight size={15} /></Link></div>
       {jobs.length ? (
         <div className="dashboard-job-list">{jobs.map(job => (
-          <Link className="dashboard-job" href={`/jobs/${job.id}`} key={job.id}>
-            <div><span className="badge">{job.category.name}</span><h3>{job.title}</h3><p className="muted">{job.area}, {job.city} · {formatStatus(job.status)}</p></div>
+          <Link className="dashboard-job" href={job.status === 'DRAFT' ? `/jobs/${job.id}/edit` : `/jobs/${job.id}`} key={job.id}>
+            <div><span className="badge">{job.category.name}</span><h3>{job.title || 'Untitled draft'}</h3><p className="muted">{job.area || 'Location not set'}, {job.city} · {formatStatus(job.status)}</p></div>
             <div className="job-offer-count">{job._count.offers} {job._count.offers === 1 ? 'offer' : 'offers'} <ArrowRight size={14} /></div>
           </Link>
         ))}</div>

@@ -10,6 +10,7 @@ type JobListing = {
   title: string;
   category: { name: string; slug: string };
   description: string;
+  requiredSkills: string[];
   city: string;
   area: string;
   urgency: string;
@@ -35,6 +36,8 @@ export default function JobsPage() {
   const [urgency, setUrgency] = useState('');
   const [minBudget, setMinBudget] = useState('');
   const [maxBudget, setMaxBudget] = useState('');
+  const [requiredSkill, setRequiredSkill] = useState('');
+  const [sort, setSort] = useState('NEWEST');
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState<Pagination>({ page: 1, pageCount: 1, total: 0 });
   const [jobs, setJobs] = useState<JobListing[]>([]);
@@ -54,6 +57,8 @@ export default function JobsPage() {
       if (urgency) params.set('urgency', urgency);
       if (minBudget) params.set('minBudgetPkr', minBudget);
       if (maxBudget) params.set('maxBudgetPkr', maxBudget);
+      if (requiredSkill.trim()) params.set('requiredSkill', requiredSkill.trim());
+      params.set('sort', sort);
       params.set('page', String(page));
       try {
         const response = await fetch(`/api/jobs?${params.toString()}`, { cache: 'no-store' });
@@ -73,7 +78,7 @@ export default function JobsPage() {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [query, city, area, category, urgency, minBudget, maxBudget, page]);
+  }, [query, city, area, category, urgency, minBudget, maxBudget, requiredSkill, sort, page]);
 
   function resetPage(update: () => void) {
     update();
@@ -117,12 +122,18 @@ export default function JobsPage() {
               <input className="field" aria-label="Minimum budget" type="number" min="0" value={minBudget} onChange={event => resetPage(() => setMinBudget(event.target.value))} placeholder="Min" />
               <input className="field" aria-label="Maximum budget" type="number" min="0" value={maxBudget} onChange={event => resetPage(() => setMaxBudget(event.target.value))} placeholder="Max" />
             </div>
+            <label className="label" htmlFor="skill-filter">Required skill</label>
+            <input className="field" id="skill-filter" value={requiredSkill} onChange={event => resetPage(() => setRequiredSkill(event.target.value))} placeholder="e.g. leak detection" />
             <div className="filter-note"><CheckCircle2 size={17} /><span>Scope, timing and budget are shown on every request.</span></div>
           </aside>
           <div>
             <div className="results-heading">
               <h2 style={{ margin: '7px 0', color: 'var(--navy)' }}>{pagination.total} jobs</h2>
-              <span className="muted">Newest first</span>
+              <label className="sort-control">Sort by
+                <select className="field" aria-label="Sort jobs" value={sort} onChange={event => resetPage(() => setSort(event.target.value))}>
+                  <option value="NEWEST">Newest</option><option value="RELEVANT">Most relevant</option>
+                </select>
+              </label>
             </div>
             {error && <p role="alert" className="muted">{error}</p>}
             {loading && <p role="status" className="muted">Loading jobs…</p>}
@@ -132,6 +143,7 @@ export default function JobsPage() {
                   <div className="job-card-top"><span className="badge">{job.category.name}</span><span className="muted" style={{ fontSize: 12 }}>{job.publishedAt ? new Date(job.publishedAt).toLocaleDateString() : 'Recently'}</span></div>
                   <h3>{job.title}</h3>
                   <p className="job-description">{job.description}</p>
+                  {job.requiredSkills.length > 0 && <div className="job-skills">{job.requiredSkills.slice(0, 4).map(skill => <span className="badge" key={skill}>{skill}</span>)}</div>}
                   <div className="job-meta">
                     <span><MapPin size={15} />{job.area}, {job.city}</span>
                     <span>{job.urgency.replaceAll('_', ' ').toLowerCase()}</span>
@@ -161,12 +173,14 @@ export default function JobsPage() {
         .budget-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
         .filter-note{display:flex;gap:9px;color:var(--maroon);font-size:12px;line-height:1.5;background:#f7e9e9;padding:12px;border-radius:7px;margin-top:6px}
         .results-heading,.pagination{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+        .sort-control{display:flex;align-items:center;gap:8px;color:var(--slate);font-size:13px}.sort-control .field{width:auto;padding:8px 10px}
         .job-list{display:grid;gap:14px}
         .job-card{display:block;border:1px solid var(--line);border-radius:8px;padding:21px;background:white;transition:transform .18s,box-shadow .18s,border-color .18s}
         .job-card:hover{transform:translateY(-3px);border-color:#c88993;box-shadow:0 14px 32px rgba(22,10,13,.1)}
         .job-card-top,.job-card-bottom,.job-meta{display:flex;justify-content:space-between;align-items:center;gap:12px}
         .job-card h3{color:var(--navy);margin:14px 0 8px;font-size:20px}
         .job-description{color:var(--slate);font-size:14px;line-height:1.6;margin:0 0 16px}
+        .job-skills{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 15px}
         .job-meta{justify-content:flex-start;flex-wrap:wrap;font-size:13px;color:var(--slate)}
         .job-meta span{display:inline-flex;align-items:center;gap:5px}
         .job-meta strong{margin-left:auto;color:var(--maroon)}

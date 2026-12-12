@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { jobSchema, jobSearchSchema, offerSchema } from '../lib/validation';
+import { jobDraftSchema, jobSchema, jobSearchSchema, offerSchema } from '../lib/validation';
 
 describe('job search validation', () => {
   it('applies paging defaults and accepts supported filters', () => {
@@ -43,5 +43,12 @@ describe('job search validation', () => {
     expect(jobSearchSchema.safeParse({ city: 'Karachi' }).success).toBe(false);
     expect(jobSearchSchema.safeParse({ page: '1001' }).success).toBe(false);
     expect(jobSearchSchema.safeParse({ minBudgetPkr: '9000', maxBudgetPkr: '4000' }).success).toBe(false);
+  });
+
+  it('allows incomplete drafts but requires complete, valid details to publish', () => {
+    expect(jobDraftSchema.safeParse({ title: 'Kitchen repair' }).success).toBe(true);
+    expect(jobDraftSchema.safeParse({ title: 'x'.repeat(121) }).success).toBe(false);
+    expect(jobDraftSchema.safeParse({ budgetMinPkr: '5000', budgetMaxPkr: '1000' }).success).toBe(false);
+    expect(jobSchema.safeParse({ categorySlug: 'plumbing', title: 'Kitchen repair' }).success).toBe(false);
   });
 });

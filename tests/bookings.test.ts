@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getBookingTransitionConflict } from '../lib/bookings';
+import { getBookingTransitionConflict, getDisputeTransitionConflict } from '../lib/bookings';
 
 const participants = { customerId: 'customer-1', providerId: 'provider-1' };
 
@@ -36,6 +36,21 @@ describe('booking lifecycle guards', () => {
       jobStatus: 'BOOKED',
     })).toBe('FORBIDDEN');
     expect(getBookingTransitionConflict('START_WORK', 'provider-1', participants, {
+      bookingStatus: 'COMPLETED',
+      jobStatus: 'COMPLETED',
+    })).toBe('BOOKING_STATE_CONFLICT');
+  });
+
+  it('allows a participant to dispute an active booking but rejects a stranger or terminal booking', () => {
+    expect(getDisputeTransitionConflict('customer-1', participants, {
+      bookingStatus: 'IN_PROGRESS',
+      jobStatus: 'IN_PROGRESS',
+    })).toBeNull();
+    expect(getDisputeTransitionConflict('stranger', participants, {
+      bookingStatus: 'IN_PROGRESS',
+      jobStatus: 'IN_PROGRESS',
+    })).toBe('FORBIDDEN');
+    expect(getDisputeTransitionConflict('provider-1', participants, {
       bookingStatus: 'COMPLETED',
       jobStatus: 'COMPLETED',
     })).toBe('BOOKING_STATE_CONFLICT');

@@ -28,7 +28,7 @@ type OfferDetail = {
   job: { id: string; title: string; status: string; customerId: string; currency: string };
   provider: { id: string; name: string };
   revisions: Revision[];
-  actions: { canCounter: boolean; canAccept: boolean };
+  actions: { canCounter: boolean; canAccept: boolean; canWithdraw: boolean };
 };
 
 type CounterForm = {
@@ -141,6 +141,23 @@ export default function OfferDetailPage() {
     }
   }
 
+  async function withdrawOffer() {
+    if (!offer || !window.confirm('Withdraw this offer? You will not be able to submit another offer for this job.')) return;
+    setSaving(true);
+    setError('');
+    try {
+      const response = await fetch(`/api/offers/${offer.id}`, { method: 'DELETE' });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Unable to withdraw this offer.');
+      setNotice('Offer withdrawn.');
+      setRefreshKey(key => key + 1);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Unable to withdraw this offer.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
     <main className="container" style={{ maxWidth: 920, padding: '42px 0 72px' }}>
       <Link href="/offers" className="back-link"><ArrowLeft size={16} /> All offers</Link>
@@ -194,6 +211,16 @@ export default function OfferDetailPage() {
               <p className="muted">Accepting revision {offer.currentRevision} books the job at {formatPrice(offer.revisions[offer.revisions.length - 1].totalPaisa, offer.job.currency)}.</p>
               <button className="btn btn-primary" type="button" disabled={saving} onClick={acceptOffer}>
                 {saving ? 'Processing…' : 'Accept latest revision'}
+              </button>
+            </section>
+          )}
+
+          {offer.actions.canWithdraw && (
+            <section className="panel action-panel">
+              <h2 className="section-title">Withdraw your offer</h2>
+              <p className="muted">You can withdraw while the job remains open and the offer has not expired. Withdrawn offers cannot be reactivated.</p>
+              <button className="btn btn-outline" type="button" disabled={saving} onClick={() => void withdrawOffer()}>
+                {saving ? 'Processing…' : 'Withdraw offer'}
               </button>
             </section>
           )}

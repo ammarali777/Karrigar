@@ -11,8 +11,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const { id } = await params;
     const parsed = offerSchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Invalid offer.' }, { status: 400 });
-    const job = await prisma.jobRequest.findUnique({ where: { id } });
-    if (!job || !['PUBLISHED', 'RECEIVING_OFFERS'].includes(job.status) || (job.expiresAt && job.expiresAt <= new Date())) {
+    const job = await prisma.jobRequest.findUnique({ where: { id }, include: { category: { select: { active: true } } } });
+    if (!job || !job.category.active || !['PUBLISHED', 'RECEIVING_OFFERS'].includes(job.status) || (job.expiresAt && job.expiresAt <= new Date())) {
       return NextResponse.json({ error: 'This job is no longer accepting offers.' }, { status: 409 });
     }
     if (job.customerId === user.id) return NextResponse.json({ error: 'You cannot offer on your own job.' }, { status: 403 });

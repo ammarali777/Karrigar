@@ -216,6 +216,8 @@ model JobRequest {
   subcategoryId String?
   title String @db.VarChar(120)
   description String @db.VarChar(3000)
+  requiredSkills String[] @default([])
+  additionalRequirements String? @db.VarChar(1500)
   city String @default("Islamabad")
   area String
   addressPrivate String?

@@ -25,6 +25,10 @@ Kaarigar is structured as a modular monolith using Next.js App Router and Postgr
 11. Only the customer of a completed booking can review its provider; provider rating aggregates are derived from completed-job reviews.
 12. Public provider profiles are limited to active, available, verified accounts; contact details and private assets are not exposed by discovery APIs.
 13. Conversation reads and writes are authorized against the customer/provider participants stored on the conversation.
+14. Unpublished job drafts are visible and editable only by their customer owner; publishing validates the complete job before making it discoverable.
+15. Job discovery and photo reads require an available, verified provider with a matching active service category, except for job participants.
+16. Job photos are stored outside the public directory and served through an authorization-checked route.
+17. A booking dispute can be opened by either participant only while its booking and job are in a matching non-terminal lifecycle state.
 
 ## Deployment boundaries
 

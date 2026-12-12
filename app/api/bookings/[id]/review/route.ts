@@ -11,6 +11,7 @@ const reviewSchema = z.object({
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await getSession();
   if (!user) return NextResponse.json({ error: 'Please log in first.' }, { status: 401 });
+  if (user.role !== 'CUSTOMER') return NextResponse.json({ error: 'Only customers can review completed work.' }, { status: 403 });
   const parsed = reviewSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Invalid review.' }, { status: 400 });
 

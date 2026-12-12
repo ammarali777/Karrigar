@@ -8,6 +8,7 @@ const acceptSchema = z.object({ expectedRevision: z.coerce.number().int().positi
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await getSession();
   if (!user) return NextResponse.json({ error: 'Please log in first.' }, { status: 401 });
+  if (user.role !== 'CUSTOMER') return NextResponse.json({ error: 'A customer workspace is required to accept offers.' }, { status: 403 });
 
   const parsed = acceptSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
@@ -59,10 +60,24 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
           scheduledAt: revision.proposedStart,
         },
       });
+      const competingOffers = await tx.offer.findMany({
+        where: { jobId: offer.jobId, id: { not: offer.id }, status: { in: ['ACTIVE', 'COUNTERED'] } },
+        select: { id: true, providerId: true },
+      });
       await tx.offer.updateMany({
         where: { jobId: offer.jobId, id: { not: offer.id }, status: { in: ['ACTIVE', 'COUNTERED'] } },
         data: { status: 'REJECTED' },
       });
+      if (competingOffers.length) {
+        await tx.notification.createMany({
+          data: competingOffers.map(competing => ({
+            userId: competing.providerId,
+            title: 'Offer not selected',
+            body: `The customer chose another offer for “${offer.job.title}”.`,
+            href: `/offers/${competing.id}`,
+          })),
+        });
+      }
       await tx.jobEvent.create({
         data: {
           jobId: offer.jobId,
@@ -89,6 +104,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
           title: 'Your offer was accepted',
           body: `Your offer for “${offer.job.title}” was accepted.`,
           href: `/jobs/${offer.jobId}`,
+        },
+      });
+      await tx.notification.create({
+        data: {
+          userId: user.id,
+          title: 'Booking confirmed',
+          body: `Your booking for “${offer.job.title}” is confirmed.`,
+          href: `/dashboard`,
         },
       });
       return created;

@@ -65,18 +65,21 @@ If the framework's lint command differs for the installed Next.js version, use `
 - `/admin/users`, `/admin/providers`, `/admin/categories` — account, verification, and service-category management
 - `/admin/marketplace`, `/admin/reports`, `/admin/settings`, `/admin/activity` — marketplace oversight, dispute/case resolution, registration configuration, and audit logs
 - `/support/new` — authenticated customer/provider issue reporting
-- `/jobs/new` — job request form (requires customer login to submit)
+- `/jobs/new` — customer job composer with draft saving and a review-before-publish step
+- `/jobs/:id/edit` — edit the customer's unpublished draft, including requirements and private photos
 - `/dashboard` — customer/provider workspace with bookings, lifecycle actions, notifications, profile status and offer history
 - `/offers` and `/offers/:id` — participant-only offer inbox, full revision history, counteroffers and acceptance
 - `/messages` — private conversations available to the customer and provider on a job with an offer
 - `GET /api/health` — database health check
-- `GET/POST /api/jobs` — filtered, paginated public job feed and authenticated, database-backed publishing
+- `GET/POST /api/jobs` — provider-authorized, skill-matched filtered job feed; create an unpublished draft or publish a complete job
 - `GET /api/jobs/:id` — open-job details or participant-only access to a closed job, excluding private address and customer identity
+- `PATCH /api/jobs/:id` and `POST /api/jobs/:id/publish` — customer-owned draft updates and validated publication
+- `POST /api/jobs/:id/attachments` and `GET /api/jobs/:id/attachments/:attachmentId` — private, participant-authorized job photos (up to five)
 - `POST /api/jobs/:id/offers` — provider offer endpoint (requires provider profile verified and matching skill)
-- `GET /api/offers` and `GET/POST /api/offers/:id` — participant-only offer history and revision-checked counteroffers
+- `GET /api/offers` and `GET/POST/DELETE /api/offers/:id` — participant-only offer history, revision-checked counteroffers, and provider withdrawal while an offer remains active
 - `POST /api/offers/:id/accept` — customer-only acceptance of the displayed revision with database transaction
 - `GET /api/providers` and `GET /api/providers/:id` — verified provider discovery and public profile/review data
-- `GET /api/bookings`, `POST /api/bookings/:id` and `POST /api/bookings/:id/review` — participant-only booking lifecycle and completed-job reviews
+- `GET /api/bookings`, `POST /api/bookings/:id` and `POST /api/bookings/:id/review` — participant-only booking lifecycle, dispute opening, activity history, and completed-job reviews
 - `GET /api/notifications` and `PATCH /api/notifications/:id` — user-scoped notification inbox/read status
 - `GET /api/conversations` and `GET/POST /api/conversations/:id` — participant-authorized messages and read state
 - `POST /api/auth/logout` — session logout
@@ -98,6 +101,8 @@ The Super Admin can pause or resume new registrations, activate/deactivate exist
 - Sessions are signed and stored in HTTP-only cookies.
 - `AUTH_SECRET` is required and should be unique per environment.
 - Exact customer address is not included in the public job feed; current form does not collect it.
+- Job discovery requires an active, verified provider profile and only returns jobs in its registered service categories; customer identity and exact street addresses are excluded.
+- Customer job drafts remain private to their owner until publication. Published job photos are served from private storage only to the owner or an eligible provider/offer participant.
 - Offer revisions are append-only; each counteroffer must reference the latest revision and alternate between the two participants.
 - Offer acceptance checks job ownership and the exact displayed revision, using conditional state updates inside a transaction.
 - Booking transitions verify participant identity and expected booking/job states, record job events and audit entries, and notify the other participant.
@@ -112,6 +117,8 @@ The Super Admin can pause or resume new registrations, activate/deactivate exist
 
 Amounts are stored in integer paisa (`PKR * 100`) to avoid floating-point money calculations. The job form accepts whole PKR and converts to paisa server-side. Timestamps are stored by PostgreSQL and should be presented in Asia/Karachi for user-facing screens.
 
+The additive `20261212120000_extend_job_requirements` migration adds required-skill tags and additional job requirements. Job photos reuse the existing `JobAttachment` table and private upload storage; no public media bucket is introduced.
+
 ## Seed data
 
 `prisma/seed.ts` creates the documented service taxonomy. Priority 1 and 2 categories are active for the MVP seed; priority 3 categories are stored but inactive by default. Seed contains category data only, not fake customer/provider activity.
@@ -121,7 +128,7 @@ Amounts are stored in integer paisa (`PKR * 100`) to avoid floating-point money 
 1. Configure production rate limiting, monitoring, backups, incident response, and secure external media storage.
 2. Connect and test email/SMS verification and delivery only if those integrations are required.
 3. Add a payment provider before enabling real payment or financial operations; no payment gateway is connected.
-4. Expand automated tests to cover database-backed authorization and complete browser journeys, including messaging and provider/customer workspaces.
+4. Expand automated tests to cover database-backed authorization, upload access, concurrent offer acceptance, transaction rollback, and complete browser journeys with separate customer/provider accounts.
 5. Complete accessibility, privacy/terms, load, and independent security reviews before launch.
 
 ## Brand
